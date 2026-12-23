@@ -4,5 +4,18 @@
 <section id="entry"><div class="sigil" aria-hidden="true">✧</div><h1>詠唱決闘</h1><p>呪文を打って結界を砕く。あるいは、同じ一節で速さを競う。</p><button id="enter">部屋を作る</button></section>
 <section id="room" hidden><div class="bar"><h1 id="title"></h1><button id="invite">招待リンクをコピー</button></div>
 <p id="status" role="status"></p><div id="lobby"><label id="opponents">対戦相手　<select id="opponent"><option value="">友だちを招待</option><option value="easy">CPU・初級</option><option value="normal">CPU・中級</option><option value="hard">CPU・上級</option></select></label><div id="modes"><button data-mode="duel">魔法決闘</button><button data-mode="race">詠唱レース</button></div><p id="guide"></p><button id="ready">準備完了</button></div>
+<section id="race" hidden aria-label="詠唱レースの対戦画面">
+  <div class="race-meta"><strong id="round"></strong><span id="clock"></span></div>
+  <div class="race-stage">
+    <div id="signal" role="status"></div>
+    <div id="race-help"></div>
+    <div class="verse"><h2 id="race-word"></h2><div id="race-reading"></div></div>
+    <code id="keys" aria-label="入力するローマ字"><span id="typed"></span><b id="next-key"></b><span id="remaining"></span></code>
+  </div>
+  <div class="scoreboard">
+    <article><div class="score-head"><strong>あなた</strong><b id="your-score"></b></div><progress id="your-bar" aria-label="あなたの詠唱進捗" max="1"></progress><span id="your-detail"></span></article>
+    <article><div class="score-head"><strong id="opponent-name"></strong><b id="their-score"></b></div><progress id="their-bar" aria-label="相手の詠唱進捗" max="1"></progress><span id="their-detail"></span></article>
+  </div>
+</section>
 <div id="arena" hidden><div class="players"><article id="mine"></article><article id="rival"></article></div><div id="chant"><span id="target"></span><h2 id="word"></h2><div id="reading"></div><code id="roman"></code></div><div id="deck"></div><p id="hint"></p><p id="event"></p></div><button id="again" hidden>部屋に戻る</button></section>
 <p id="error" role="alert"></p></main><script type="module" src="/app.js"></script></body></html>
