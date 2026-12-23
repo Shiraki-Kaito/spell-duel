@@ -1,3 +1,5 @@
+import { currentChant, chants } from "./public/chants.js";
+import { advanceCpu, levels } from "./cpu.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { lobby, act, advance, magic, rules } from "./public/game.js";
@@ -9,7 +11,7 @@ function start(mode) {
 }
 function cast(g,i,id,now) {
   if (g.mode === "duel") act(g,i,{kind:"select",id},now,true);
-  for (const options of magic[id].parts) {
+  for (const options of chants[id][g.players[i].hand[id]].parts) {
     for (const key of options.at(-1)) act(g,i,{kind:"key",key},now,true);
   }
 }
@@ -79,8 +81,8 @@ test("HTTPで入室・満室・両モードの対戦と再戦",async t => {
       } else {
         const spell = mode === "duel" ? 2 : g.prompt;
         for (const p of mode === "duel" ? [host] : [host,guest]) {
-          if (mode === "duel") await command(p,"select",{id:spell},"playing",g.round);
-          for (const key of magic[spell].parts.map(x => x[0]).join("")) await command(p,"key",{key},"playing",g.round);
+          if (mode === "duel") state = await command(p,"select",{id:spell},"playing",g.round);
+          for (const key of currentChant(state.game.players[p === host ? 0 : 1]).parts.map(x => x[0]).join("")) await command(p,"key",{key},"playing",g.round);
         }
       }
       state = await (await post(path+"/state",host.token)).json();
@@ -89,4 +91,47 @@ test("HTTPで入室・満室・両モードの対戦と再戦",async t => {
     state = await command(host,"reset",{},"finished",state.game.round);
     assert.equal(state.game.phase,"lobby");
   }
+});
+test("CPUは各難易度で両モードを自力で完走する",() => {
+  const finishTimes = [];
+  for (const level of Object.keys(levels)) {
+    for (const mode of ["race","duel"]) {
+      const game = start(mode), room = {game,level};
+      for (let now = 0; now < 120000 && game.phase !== "finished"; now += 100) advanceCpu(room,now);
+      assert.equal(game.winner,1);
+      if (mode === "race") assert.equal(game.players[1].points,3);
+    }
+    const game = start("race"), room = {game,level};
+    game.players[1].hand[game.prompt] = 0;
+    game.prompt = game.players[1].spell = 0;
+    game.players[1].hand[0] = 0;
+    for (let now = 0; game.players[1].time === null && now < 20000; now += 50) advanceCpu(room,now);
+    finishTimes.push(game.players[1].time);
+  }
+  assert.ok(finishTimes[0] > finishTimes[1] && finishTimes[1] > finishTimes[2]);
+});
+test("詠唱候補は48種。詠唱破棄で引き直せず、発動後は別のお題になる",() => {
+  assert.equal(new Set(chants.flat().map(c => c.kana)).size,48);
+  const g = start("duel"), original = g.players[0].hand[2];
+  act(g,0,{kind:"select",id:2},g.start,true);
+  act(g,0,{kind:"select",id:null},g.start,true);
+  assert.equal(g.players[0].hand[2],original);
+  cast(g,0,2,g.start);
+  assert.notEqual(g.players[0].hand[2],original);
+  const race = start("race");
+  assert.deepEqual(currentChant(race.players[0]),currentChant(race.players[1]));
+});
+test("CPU席の予約・解除と難易度の検証",async t => {
+  const server = createServer();
+  await new Promise(resolve => server.listen(0,"127.0.0.1",resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = "http://127.0.0.1:"+server.address().port+"/rooms";
+  const host = await (await fetch(base,{method:"POST"})).json();
+  const post = (action,body) => fetch(base+"/"+host.id+"/"+action,{method:"POST",headers:{Authorization:"Bearer "+host.token},body:JSON.stringify(body)});
+  const opponent = level => post("action",{kind:"opponent",level,round:0,phase:"lobby"});
+  assert.equal((await opponent("invalid")).status,400);
+  assert.equal((await (await opponent("normal")).json()).level,"normal");
+  assert.equal((await post("join",{})).status,409);
+  await opponent(null);
+  assert.equal((await post("join",{})).status,200);
 });

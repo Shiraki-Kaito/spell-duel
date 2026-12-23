@@ -1,4 +1,5 @@
-import { magic, rules } from "./game.js";
+import { currentChant } from "./chants.js";
+import { magic } from "./game.js";
 const $ = id => document.getElementById(id);
 let id = new URL(location.href).searchParams.get("room");
 let token, state, pending = Promise.resolve(), polling, lastReceipt;
@@ -47,6 +48,7 @@ $("invite").onclick = async () => {
   catch { window.prompt("このURLを友だちに共有してください",url()); }
 };
 document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => action({kind:"mode", mode:b.dataset.mode}));
+$("opponent").onchange = e => action({kind:"opponent",level:e.target.value || null});
 $("ready").onclick = () => action({kind:"ready"});
 $("again").onclick = () => action({kind:"reset"});
 magic.forEach((s,i) => {
@@ -74,21 +76,26 @@ function render() {
   for (const b of document.querySelectorAll("[data-mode]")) {
     b.disabled = self !== 0; b.classList.toggle("selected",b.dataset.mode === g.mode);
   }
-  $("ready").disabled = count !== 2 || me.ready;
+  const cpu = state.level !== null;
+  $("opponents").hidden = count !== 1 || self !== 0;
+  $("opponent").value = state.level || "";
+  $("invite").hidden = cpu;
+  $("ready").disabled = (!cpu && count !== 2) || me.ready;
   $("ready").textContent = me.ready ? "相手の準備を待っています" : "準備完了";
-  if (lobby) $("status").textContent = [g.message,count+" / 2 人",count < 2 ? "招待リンクを共有してください" : g.players[1-self].ready ? "相手は準備完了" : "対戦相手が入室しました"].filter(Boolean).join("　");
+  if (lobby && cpu) $("status").textContent = $("opponent").selectedOptions[0].textContent+" と対戦";
+  else if (lobby) $("status").textContent = [g.message,count+" / 2 人",count < 2 ? "招待リンクを共有してください" : g.players[1-self].ready ? "相手は準備完了" : "対戦相手が入室しました"].filter(Boolean).join("　");
   else if (ended) $("status").textContent = g.winner === null ? "引き分け" : g.winner === self ? "あなたの勝ち！" : "相手の勝ち";
   else if (g.phase === "countdown") $("status").textContent = "開始まで "+Math.max(0,Math.ceil((g.start-now)/1000))+" 秒";
   else if (g.phase === "roundResult") $("status").textContent = "第"+g.round+"戦　結果";
   else $("status").textContent = (duel ? "" : "第"+g.round+"戦　")+"残り "+Math.max(0,Math.ceil((g.until-now)/1000))+" 秒";
   if (lobby) return;
   for (const [box,i] of [["mine",self],["rival",1-self]]) {
-    const p = g.players[i], s = magic[p.spell];
+    const p = g.players[i], s = currentChant(p);
     const progress = s ? s.name+"　"+p.part+"/"+s.parts.length : "魔法を選択中";
-    $(box).textContent = (i === self ? "あなた" : "対戦相手")+" · "+(i+1)+"P\n"+(duel ? "結界 "+"◆".repeat(p.hp)+"◇".repeat(rules.hp-p.hp)+(p.shield > now ? "　防壁あり" : "") : p.points+" 本")+
+    $(box).textContent = (i === self ? "あなた" : cpu ? "CPU" : "対戦相手")+" · "+(i+1)+"P\n"+(duel ? "結界 "+"◆".repeat(p.hp)+"◇".repeat(rules.hp-p.hp)+(p.shield > now ? "　防壁あり" : "") : p.points+" 本")+
       "\n"+(!duel && p.time !== null ? (p.time/1000).toFixed(3)+" 秒" : !duel && (ended || g.phase === "roundResult") ? "未完了" : progress);
   }
-  const s = magic[me.spell];
+  const s = currentChant(me);
   $("target").textContent = duel ? "詠唱" : me.time === null ? "◎　練習の的" : "✧　命中";
   $("word").textContent = s?.name || "魔法を選択";
   $("reading").textContent = s?.kana || "";

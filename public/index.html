@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>詠唱決闘</title><link rel="stylesheet" href="/style.css"></head>
-<body><header><b>✧　詠唱決闘</b><span>二人用タイピングゲーム</span></header><main>
+<body><header><b>✧　詠唱決闘</b><span>対戦タイピングゲーム</span></header><main>
 <section id="entry"><div class="sigil" aria-hidden="true">✧</div><h1>詠唱決闘</h1><p>呪文を打って結界を砕く。あるいは、同じ一節で速さを競う。</p><button id="enter">部屋を作る</button></section>
 <section id="room" hidden><div class="bar"><h1 id="title"></h1><button id="invite">招待リンクをコピー</button></div>
-<p id="status" role="status"></p><div id="lobby"><div id="modes"><button data-mode="duel">魔法決闘</button><button data-mode="race">詠唱レース</button></div><p id="guide"></p><button id="ready">準備完了</button></div>
+<p id="status" role="status"></p><div id="lobby"><label id="opponents">対戦相手　<select id="opponent"><option value="">友だちを招待</option><option value="easy">CPU・初級</option><option value="normal">CPU・中級</option><option value="hard">CPU・上級</option></select></label><div id="modes"><button data-mode="duel">魔法決闘</button><button data-mode="race">詠唱レース</button></div><p id="guide"></p><button id="ready">準備完了</button></div>
 <div id="arena" hidden><div class="players"><article id="mine"></article><article id="rival"></article></div><div id="chant"><span id="target"></span><h2 id="word"></h2><div id="reading"></div><code id="roman"></code></div><div id="deck"></div><p id="hint"></p><p id="event"></p></div><button id="again" hidden>部屋に戻る</button></section>
 <p id="error" role="alert"></p></main><script type="module" src="/app.js"></script></body></html>
